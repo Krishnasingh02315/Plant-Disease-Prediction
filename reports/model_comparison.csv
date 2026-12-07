@@ -1,0 +1,4 @@
+Model,Accuracy (%),Precision (%),Recall (%),F1-Score (%)
+CNN,88.85,89.78,88.75,88.88
+MobileNetV2,95.56,95.71,95.53,95.51
+EfficientNetB0,97.64,97.68,97.62,97.61

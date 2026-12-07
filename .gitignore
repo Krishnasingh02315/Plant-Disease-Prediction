@@ -1,0 +1,31 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Dataset
+data/
+dataset/
+datasets/
+
+# Trained models
+*.keras
+*.h5
+
+# Environment variables
+.env
+
+# Uploads
+uploads/*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Temporary files
+*.log
+
+# User-uploaded test images
+static/uploads/

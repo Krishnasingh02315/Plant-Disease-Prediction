@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#087a43">
+    <title>Plant Disease AI | Smart Plant Health</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <a class="logo" href="{{ url_for('home') }}" aria-label="Plant Disease AI home">
+            <span class="logo-icon" aria-hidden="true">🌿</span>
+            <span><strong>Plant Disease AI</strong><small>Smart detection · healthier plants</small></span>
+        </a>
+        <nav aria-label="Main navigation">
+            <a href="#home" class="active" aria-current="location">Home</a>
+            <a href="#upload">Analyze</a>
+            <a href="#history">History</a>
+            <a href="#analytics">Analytics</a>
+            <a href="#about">About</a>
+        </nav>
+    </header>
+
+    <section class="hero" id="home">
+        <div class="hero-copy">
+            <span class="tag">AI-POWERED PLANT HEALTH</span>
+            <h1>Healthier crops<br>start with a closer look.</h1>
+            <p>Upload a clear leaf photo for an instant EfficientNetB0 analysis, care guidance, and a record you can revisit.</p>
+            <a class="hero-cta" href="#upload">Analyze a leaf <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true"><span>✿</span><i>🌱</i></div>
+    </section>
+
+    <main class="container">
+        <section class="stats-grid" aria-label="Dashboard statistics">
+            <article class="stat-card"><span class="stat-icon">🔬</span><div><p>Total predictions</p><strong>{{ stats.total }}</strong></div></article>
+            <article class="stat-card"><span class="stat-icon">🌿</span><div><p>Healthy plants</p><strong>{{ stats.healthy }}</strong></div></article>
+            <article class="stat-card"><span class="stat-icon">🩺</span><div><p>Disease detected</p><strong>{{ stats.diseased }}</strong></div></article>
+            <article class="stat-card"><span class="stat-icon">🧬</span><div><p>Supported classes</p><strong>{{ stats.classes }}</strong></div></article>
+        </section>
+
+        <section class="workspace-grid">
+            <section class="card upload-card" id="upload">
+                <div class="section-heading">
+                    <span class="eyebrow">GET STARTED</span>
+                    <h2>Analyze a plant leaf</h2>
+                    <p>Use a well-lit, focused photo. JPEG and PNG images up to 5 MB are supported.</p>
+                </div>
+                <form action="{{ url_for('predict') }}" method="POST" enctype="multipart/form-data" id="upload-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <label for="file-input" class="upload-area" tabindex="0">
+                        <span class="upload-icon" aria-hidden="true">↑</span>
+                        <strong>Drop your leaf photo here</strong>
+                        <span class="upload-hint">or browse files from your device</span>
+                        <span class="upload-button">Choose an image</span>
+                        <input type="file" name="file" id="file-input" accept="image/jpeg,image/png,.jpg,.jpeg,.png" required>
+                    </label>
+                    <p class="upload-status" id="upload-status" aria-live="polite">Your image is processed locally by this app.</p>
+                    <div id="preview-container">
+                        <img id="preview" alt="Selected plant leaf preview">
+                        <div><strong id="file-name"></strong><button type="button" class="text-button" id="remove-image">Remove image</button></div>
+                    </div>
+                    <button type="submit" class="predict-button" id="predict-button">Analyze plant <span aria-hidden="true">→</span></button>
+                </form>
+            </section>
+
+            <section class="card result-card" id="result">
+                <div class="section-heading">
+                    <span class="eyebrow">YOUR ANALYSIS</span>
+                    <h2>Prediction result</h2>
+                    <p>AI-assisted guidance based on the uploaded leaf image.</p>
+                </div>
+                {% if detail %}
+                <div class="prediction-result">
+                    <img src="{{ url_for('uploaded_file', filename=detail.filename) }}" alt="Analyzed plant leaf" class="result-image">
+                    <div class="prediction-details">
+                        <span class="result-label">EFFICIENTNETB0 DETECTION</span>
+                        <h3>{{ detail.prediction.replace('___', ' - ').replace('_', ' ') }}</h3>
+                        <div class="care-meta"><span>{{ detail.care.crop }}</span><span>{{ detail.care.status }}</span></div>
+                        <div class="confidence-heading"><span>Model confidence</span><strong>{{ '%.2f'|format(detail.confidence) }}%</strong></div>
+                        <div class="confidence-bar" role="progressbar" aria-label="Model confidence" aria-valuenow="{{ detail.confidence }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="confidence-fill" style="width: {{ detail.confidence }}%"></div>
+                        </div>
+                        {% if detail.confidence < 75 %}
+                        <p class="low-confidence-warning">Lower confidence: compare other possibilities and ask a local plant specialist to confirm.</p>
+                        {% endif %}
+                        <p class="result-note">AI predictions are informational, not a confirmed diagnosis.</p>
+                        <a class="button-link" href="{{ url_for('download_report', prediction_id=detail.id) }}">Download PDF report</a>
+                    </div>
+                    <section class="care-panel">
+                        <div><span class="eyebrow">PLANT CARE</span><h4>Recommended next steps</h4></div>
+                        <p><strong>Symptoms to look for:</strong> {{ detail.care.symptoms }}</p>
+                        <p>{{ detail.care.summary }}</p>
+                        <ul>{% for action in detail.care.actions %}<li>{{ action }}</li>{% endfor %}</ul>
+                        <div class="prevention-note"><strong>Prevention</strong><span>{{ detail.care.prevention }}</span></div>
+                    </section>
+                </div>
+                <section class="alternatives">
+                    <h4>Top 3 predictions</h4>
+                    {% for item in detail.alternatives %}
+                    <div class="alternative-row"><span>{{ item.name }}</span><strong>{{ '%.2f'|format(item.confidence) }}%</strong></div>
+                    {% endfor %}
+                </section>
+                {% else %}
+                <div class="empty-result"><span aria-hidden="true">✦</span><h3>Ready when you are</h3><p>Your prediction, confidence, and tailored care guidance will appear here.</p></div>
+                {% endif %}
+            </section>
+        </section>
+
+        <section class="card" id="history">
+            <div class="section-heading section-heading-row">
+                <div><span class="eyebrow">YOUR RECORDS</span><h2>Prediction history</h2><p>Search recent analyses and reopen a complete report.</p></div>
+                <span class="count-pill">{{ history|length }} shown</span>
+            </div>
+            <form class="filter-form" action="{{ url_for('home') }}#history" method="GET">
+                <label>Plant
+                    <select name="plant">
+                        <option value="">All plants</option>
+                        {% for plant in plants %}<option value="{{ plant }}" {% if plant_filter == plant %}selected{% endif %}>{{ plant.replace('_', ' ') }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label>Disease
+                    <select name="disease">
+                        <option value="">All conditions</option>
+                        {% for disease in diseases %}<option value="{{ disease }}" {% if disease_filter == disease %}selected{% endif %}>{{ disease.replace('_', ' ') }}</option>{% endfor %}
+                    </select>
+                </label>
+                <button type="submit" class="filter-button">Apply filters</button>
+                {% if plant_filter or disease_filter %}<a class="text-button clear-filter" href="{{ url_for('home') }}#history">Clear</a>{% endif %}
+            </form>
+            {% if history %}
+            <div class="history-list">
+                {% for item in history %}
+                <article class="history-row">
+                    <img src="{{ url_for('uploaded_file', filename=item.filename) }}" alt="" loading="lazy">
+                    <div class="history-summary"><strong>{{ item.prediction.replace('___', ' - ').replace('_', ' ') }}</strong><span>{{ item.created_at[:16].replace('T', ' ') }} UTC · {{ item.care.status }}</span></div>
+                    <strong class="history-confidence">{{ '%.1f'|format(item.confidence) }}%</strong>
+                    <a class="icon-link" href="{{ url_for('prediction_detail', prediction_id=item.id) }}" aria-label="View prediction details">View</a>
+                    <a class="icon-link" href="{{ url_for('download_report', prediction_id=item.id) }}">PDF</a>
+                    <form action="{{ url_for('delete_prediction', prediction_id=item.id) }}" method="POST" class="delete-form" data-confirm="Delete this prediction and its uploaded image?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button class="text-button danger" type="submit" aria-label="Delete prediction">Delete</button>
+                    </form>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-history"><span aria-hidden="true">◷</span><p>No matching predictions yet. Your analyses will appear here.</p></div>
+            {% endif %}
+        </section>
+
+        <section class="dashboard-grid" id="analytics">
+            <section class="card">
+                <div class="section-heading"><span class="eyebrow">ACTIVITY</span><h2>Analytics overview</h2><p>Saved predictions grouped by plant and day.</p></div>
+                {% if analytics %}
+                <div class="bar-chart" role="img" aria-label="Prediction count by plant">
+                    {% set max_plant_count = analytics|map(attribute='count')|max %}
+                    {% for item in analytics %}
+                    <div class="bar-row"><span>{{ item.name }}</span><div class="bar-track"><i style="width: {{ (item.count / max_plant_count * 100)|round }}%"></i></div><strong>{{ item.count }}</strong></div>
+                    {% endfor %}
+                </div>
+                {% else %}<div class="empty-history"><p>Plant analytics will appear after your first prediction.</p></div>{% endif %}
+                {% if daily %}
+                <div class="daily-summary"><strong>Recent activity</strong><div>{% for day in daily %}<span>{{ day.day[5:] }} <b>{{ day.count }}</b></span>{% endfor %}</div></div>
+                {% endif %}
+            </section>
+            <section class="card">
+                <div class="section-heading"><span class="eyebrow">BENCHMARKS</span><h2>Model comparison</h2><p>Validation metrics from the project evaluation runs.</p></div>
+                <div class="model-table-wrap"><table class="model-table">
+                    <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 score</th></tr></thead>
+                    <tbody>{% for item in model_comparison %}
+                    <tr class="{% if item.name == 'EfficientNetB0' %}selected-model{% endif %}">
+                        <th>{{ item.name }}{% if item.name == 'EfficientNetB0' %}<small>Active model</small>{% endif %}</th>
+                        <td><span class="metric-track"><i style="width: {{ item.accuracy }}%"></i></span><b>{{ '%.2f'|format(item.accuracy) }}%</b></td>
+                        <td>{{ '%.2f'|format(item.precision) }}%</td>
+                        <td>{{ '%.2f'|format(item.recall) }}%</td>
+                        <td>{{ '%.2f'|format(item.f1) }}%</td>
+                    </tr>{% endfor %}</tbody>
+                </table></div>
+                <p class="metric-caption">Metrics are the recorded evaluation results; each prediction uses the active EfficientNetB0 model.</p>
+            </section>
+        </section>
+
+        <section class="card about" id="about">
+            <div class="section-heading"><span class="eyebrow">ABOUT THE MODEL</span><h2>EfficientNetB0, built for leaf classification</h2></div>
+            <div class="model-info-grid">
+                <p>Plant Disease AI uses the trained EfficientNetB0 model included with this project. Uploaded images are resized to 224 × 224 pixels and scored across {{ stats.classes }} supported plant-health classes.</p>
+                <div class="model-facts"><span><strong>Architecture</strong>EfficientNetB0</span><span><strong>Input size</strong>224 × 224 RGB</span><span><strong>Classes</strong>{{ stats.classes }} categories</span></div>
+            </div>
+            <p class="disclaimer">This tool supports early screening only. Confirm disease identification and any treatment decisions with a qualified local agricultural specialist. Always follow local product labels and regulations.</p>
+        </section>
+    </main>
+    <footer><strong>🌿 Plant Disease AI</strong><span>Practical insights for healthier plants.</span></footer>
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+</body>
+</html>
