@@ -29,3 +29,6 @@ uploads/*
 
 # User-uploaded test images
 static/uploads/
+
+# VS Code settings
+.vscode/
